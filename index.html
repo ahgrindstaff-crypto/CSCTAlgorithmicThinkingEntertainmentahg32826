@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tech Algorithm Challenge: Parsons Problems</title>
+    <style>
+        :root {
+            --primary: #805ad5; /* A 'techy' purple */
+            --secondary: #718096;
+            --success: #38a169;
+            --error: #e53e3e;
+            --bg: #f7fafc;
+            --step-bg: #ffffff;
+            --accent: #ed64a6;
+        }
+        body { font-family: 'Segoe UI', system-ui, sans-serif; background: var(--bg); display: flex; flex-direction: column; align-items: center; padding: 20px; margin: 0; color: #2d3748; }
+        .container { max-width: 850px; width: 100%; background: white; padding: 30px; border-radius: 15px; box-shadow: 0 10px 25px rgba(0,0,0,0.08); border-top: 5px solid var(--primary); }
+        h1 { text-align: center; color: #1a202c; margin: 0 0 10px 0; font-size: 2rem; }
+        p.subtitle { text-align: center; color: var(--secondary); margin-bottom: 25px; font-size: 1.1rem; }
+        
+        .stats-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px; padding: 15px; background: #edf2f7; border-radius: 10px; border: 1px solid #e2e8f0; }
+        .timer { font-family: 'Courier New', monospace; font-size: 1.6rem; font-weight: bold; color: #2d3748; background: white; padding: 8px 18px; border-radius: 8px; border: 1px solid #cbd5e0; box-shadow: inset 0 2px 4px rgba(0,0,0,0.05); }
+        
+        .progress-bar { display: flex; gap: 12px; }
+        .step-indicator { width: 40px; height: 14px; border-radius: 7px; background: #cbd5e0; transition: background 0.3s; }
+        .step-indicator.active { background: var(--primary); border: 2px solid #553c9a; }
+        .step-indicator.complete { background: var(--success); }
+
+        #step-list { border: 2px solid #cbd5e0; border-radius: 10px; padding: 15px; background: #f1f5f9; min-height: 200px; }
+        
+        .draggable-step { 
+            background: var(--step-bg); border: 2px solid #e2e8f0; padding: 15px 18px; margin: 10px 0; 
+            border-radius: 10px; cursor: grab; font-size: 1.05rem; line-height: 1.5;
+            display: flex; align-items: center; transition: transform 0.2s, box-shadow 0.2s, background 0.2s;
+            box-shadow: 0 3px 6px rgba(0,0,0,0.05);
+            user-select: none;
+        }
+        .draggable-step:active { cursor: grabbing; transform: scale(1.03); box-shadow: 0 8px 20px rgba(0,0,0,0.12); border-color: var(--accent); background: #fff5f7; }
+        .draggable-step::before { content: "⠿"; margin-right: 18px; color: #a0aec0; font-weight: bold; font-size: 1.3rem; }
+        .dragging { opacity: 0.4; background: #e9d8fd; border-color: var(--primary); }
+
+        .controls { margin-top: 30px; display: flex; flex-direction: column; align-items: center; gap: 12px; }
+        .btn-group { display: flex; gap: 15px; }
+        button { padding: 14px 40px; font-size: 1.1rem; font-weight: bold; border: none; border-radius: 10px; cursor: pointer; color: white; transition: background 0.2s, transform 0.1s; box-shadow: 0 3px 6px rgba(0,0,0,0.1); }
+        button:active { transform: translateY(1px); }
+        #check-btn { background: var(--primary); }
+        #check-btn:hover { background: #6b46c1; }
+        #reset-btn { background: var(--secondary); }
+        #reset-btn:hover { background: #4a5568; }
+        #next-btn { background: var(--success); display: none; }
+        #next-btn:hover { background: #2f855a; }
+        #play-again-btn { background: var(--accent); display: none; }
+        #play-again-btn:hover { background: #d53f8c; }
+        
+        #message { font-weight: bold; height: 40px; text-align: center; font-size: 1.2rem; display: flex; align-items: center; justify-content: center; }
+        .final-score { font-size: 1.8rem; color: var(--success); text-align: center; padding: 25px; line-height: 1.8; background: #f0fff4; border-radius: 10px; border: 2px solid #c6f6d5; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1 id="algo-title">Loading Tech Algorithm...</h1>
+    <p class="subtitle">Drag the steps into the correct logical sequence (Parsons Problem).</p>
+    
+    <div class="stats-bar">
+        <div class="progress-bar">
+            <div id="ind-0" class="step-indicator active"></div>
+            <div id="ind-1" class="step-indicator"></div>
+            <div id="ind-2" class="step-indicator"></div>
+        </div>
+        <div class="timer" id="timer-display">00:00</div>
+    </div>
+
+    <div id="step-list"></div>
+
+    <div class="controls">
+        <div id="message"></div>
+        <div class="btn-group" id="main-btns">
+            <button id="reset-btn" onclick="render()">Reset Current Challenge</button>
+            <button id="check-btn" onclick="validate()">Validate Algorithm</button>
+        </div>
+        <button id="next-btn" onclick="goToNext()">Next Challenge &rarr;</button>
+        <button id="play-again-btn" onclick="fullReset()">Restart All Challenges</button>
+    </div>
+</div>
+
+<script>
+    const levels = [
+        {
+            title: "Netflix Recommendation Loop",
+            steps: [
+                "User Login: Identify which profile is currently active.",
+                "Data Retrieval: Access the history of movies and shows previously watched by this profile.",
+                "Filtering: Group the watched history into distinct Genres (e.g., Comedy, Action).",
+                "Weighting: Identify the genre the user has spent the most time watching recently.",
+                "Comparison: Search the new library catalog for titles that match the top genre.",
+                "Sorting: Place the best matches at the front of the 'Recommended for You' row.",
+                "Display: Render the movie posters on the user's home screen.",
+                "Feedback Loop: Monitor if the user clicks a recommendation or keeps scrolling.",
+                "Update: Adjust the profile data based on the user's choice to improve the next set of results."
+            ]
+        },
+        {
+            title: "TikTok 'For You' Feed",
+            steps: [
+                "User opens the application.",
+                "Load a diversified set of popular and new videos.",
+                "Capture user input on the first video (Like, Comment, Share, or 'Not Interested').",
+                "Measure 'Completion Rate': Did the user watch the entire video or skip quickly?",
+                "Analyze video data: Identify hashtags, sound used, and creator of the video.",
+                "Calculate 'Engagement Score' for that video based on user input and completion rate.",
+                "Weight user preferences: Favor video features that received high engagement scores.",
+                "Generate Feed: Populate the next set of videos based on those weighted preferences.",
+                "Continuous Loop: Repeat the analysis with every swipe to constantly refine the feed."
+            ]
+        },
+        {
+            title: "DoorDash / UberEats Driver Match",
+            steps: [
+                "Customer submits an order through the mobile app.",
+                "Restaurant accepts the order and provides an estimated preparation time.",
+                "Algorithm starts a 'Search' for active drivers currently on the road.",
+                "Filter drivers: Exclude any drivers who are already on a delivery.",
+                "Calculate 'Proximity': Measure the GPS distance between available drivers and the restaurant.",
+                "Predict 'ETA': Add preparation time to the travel time of the closest driver.",
+                "Offer Delivery: Send the order request to the driver with the fastest overall ETA.",
+                "Monitor Acceptance: If the first driver declines, offer it to the next-closest driver.",
+                "Confirm Match: Notify both the customer and restaurant once a driver accepts."
+            ]
+        }
+    ];
+
+    let currentLvl = 0;
+    let startTime;
+    let timerInterval;
+
+    function startTimer() {
+        if(timerInterval) clearInterval(timerInterval);
+        startTime = Date.now();
+        timerInterval = setInterval(updateTimer, 1000);
+    }
+
+    function updateTimer() {
+        const delta = Date.now() - startTime;
+        const seconds = Math.floor(delta / 1000);
+        const mins = Math.floor(seconds / 60);
+        const secs = seconds % 60;
+        document.getElementById('timer-display').innerText = 
+            `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+    }
+
+    function render() {
+        const list = document.getElementById('step-list');
+        const levelData = levels[currentLvl];
+        document.getElementById('algo-title').innerText = levelData.title;
+        document.getElementById('message').innerText = "";
+        document.getElementById('next-btn').style.display = "none";
+        document.getElementById('main-btns').style.display = "flex";
+        list.innerHTML = "";
+
+        // Shuffle steps
+        let shuffled = [...levelData.steps].sort(() => Math.random() - 0.5);
+
+        shuffled.forEach(text => {
+            const div = document.createElement('div');
+            div.className = 'draggable-step';
+            div.draggable = true;
+            div.innerText = text;
+            
+            // Drag and Drop Event Listeners
+            div.addEventListener('dragstart', () => div.classList.add('dragging'));
+            div.addEventListener('dragend', () => div.classList.remove('dragging'));
+            
+            list.appendChild(div);
+        });
+
+        // Dragover Logic for sorting
+        list.addEventListener('dragover', e => {
+            e.preventDefault();
+            const draggingItem = document.querySelector('.dragging');
+            const afterElement = getDragAfterElement(list, e.clientY);
+            if (draggingItem) {
+                if (afterElement == null) {
+                    list.appendChild(draggingItem);
+                } else {
+                    list.insertBefore(draggingItem, afterElement);
+                }
+            }
+        });
+    }
+
+    // Helper function to find the element just after the current drag position
+    function getDragAfterElement(container, y) {
+        const draggableElements = [...container.querySelectorAll('.draggable-step:not(.dragging)')];
+        return draggableElements.reduce((closest, child) => {
+            const box = child.getBoundingClientRect();
+            const offset = y - box.top - box.height / 2;
+            if (offset < 0 && offset > closest.offset) {
+                return { offset: offset, element: child };
+            } else {
+                return closest;
+            }
+        }, { offset: Number.NEGATIVE_INFINITY }).element;
+    }
+
+    function validate() {
+        const userSteps = Array.from(document.querySelectorAll('.draggable-step')).map(d => d.innerText.trim());
+        const masterSteps = levels[currentLvl].steps.map(s => s.trim());
+        const msg = document.getElementById('message');
+
+        // Check if the user's order matches the master algorithm exactly
+        if (JSON.stringify(userSteps) === JSON.stringify(masterSteps)) {
+            msg.innerText = "✅ Algorithm Validated! Perfect logic.";
+            msg.style.color = "var(--success)";
+            document.getElementById(`ind-${currentLvl}`).classList.add('complete');
+            document.getElementById('main-btns').style.display = "none";
+            
+            if (currentLvl < levels.length - 1) {
+                document.getElementById('next-btn').style.display = "block";
+            } else {
+                clearInterval(timerInterval); // Stop the timer
+                const finalTime = document.getElementById('timer-display').innerText;
+                document.getElementById('step-list').innerHTML = `<div class="final-score">🏆 Tech Algorithm Expert!<br>Total Time: ${finalTime}<br>You decoded the logic behind the apps you use!</div>`;
+                msg.innerText = "";
+                document.getElementById('play-again-btn').style.display = "block";
+            }
+        } else {
+            // Logic Error Feedback
+            msg.innerText = "❌ Logic Error: This sequence is incorrect. Try again!";
+            msg.style.color = "var(--error)";
+        }
+    }
+
+    function goToNext() {
+        currentLvl++;
+        document.getElementById(`ind-${currentLvl}`).classList.add('active');
+        render();
+    }
+
+    function fullReset() {
+        currentLvl = 0;
+        document.querySelectorAll('.step-indicator').forEach(ind => ind.className = 'step-indicator');
+        document.getElementById('ind-0').classList.add('active');
+        document.getElementById('play-again-btn').style.display = "none";
+        render();
+        startTimer(); // Restart the timer
+    }
+
+    // Initialize the application
+    render();
+    startTimer();
+</script>
+</body>
+</html>
